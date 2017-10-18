@@ -12,7 +12,7 @@ Our approach is based off the model, view, controller methodology. Our implement
 ## WordPress
 WordPress and its underlying database are the model. The model is controlled by the natural fields in the database the user interacts with as well as the creation of custom fields in ACF and custom post types and taxonomies using CPT-UI.
 
-The model's presentation is viewed by the theme's core files which are split into two realms: backend and frontend code. The backend code is the php files for the templates and is where all of the logic for that template is written. Queries against the model and made there. The frontend code is run by using the Timber plugin which implements the Twig templating engine. Templates are created by passing off queried objects in the backend code to Twig for markup. Between Twig and the site's compiled CSS and javascript, the code should be written as DRY as possible. 
+The model's presentation is viewed by the theme's core files which are split into two realms: backend and frontend code. The backend code is the php files for the templates and is where all of the logic for that template is written. Queries against the model are made there. The frontend code is run by using the Timber plugin which implements the Twig templating engine. Templates are created by passing off queried objects in the backend code to Twig for markup. Between Twig and the site's compiled CSS and javascript, the code should be written as DRY as possible. 
 
 The core theme and plugin files are all put under version control with Git. Additionally, WP-CFM is used to push and pull configuration file changes between environments and is version controlled. ACF exports and inputs its configurations as a JSON file and is also put under version control.
 
