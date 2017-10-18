@@ -1,10 +1,10 @@
 # Approach
 Our approach is based off the model, view, controller methodology. Our implementation is based on the following core technologies:
 * WordPress and the following plugins
-** Advanced Custom Fields (ACF)
-** Timber
-** CPT-UI
-*  WP-CFM
+* * Advanced Custom Fields (ACF)
+* * Timber
+* * CPT-UI
+* * WP-CFM
 *  Twig 
 * Node
 * PostCSS
