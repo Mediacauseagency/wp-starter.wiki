@@ -84,3 +84,146 @@ To pull the remote database use ./syncdb pull
 If needed, we can create copies of syncdb and modify the syncdb config file for mulitple environments. 
 
 In general, the remote database should be blessed and used to deploy changes. The local database should be used for testing.
+
+# Making Layouts
+Our layouts are created in Twig as views in the `impact/views` directory. The basic page is created in the template.php files (e.g. page.php) and opens a basic Timber loop, some of the page specific HTML, and then references a file called flex.php.
+
+Flex.php is a giant loop that goes through the Advanced Custom Fields flexible content layouts and pulls out the field names and appends them to an object that is ultimately passed back to the view. It also handles any of the logic needed to create the object for the view (e.g. if you needed to build an array for the view to iterate through it is done in php). It looks like this:
+`<?php
+$contextOld = $context;
+if (have_rows('site_layouts')) {
+  while (have_rows('site_layouts')) {
+    the_row();
+
+    //Section Title Layouts
+
+    //Plain Section Title Field
+    if (get_row_layout() == 'section_title') {
+      $context['bg'] = get_sub_field('background_color');
+      $context['title'] = get_sub_field('title');
+
+      //Eval if there is a subtitle and handle cases where another section may have one
+      if (get_sub_field('subtitle')) {
+        $context['subtitle'] = get_sub_field('subtitle');
+      }
+      else {
+        $context['subtitle'] = false;
+      }
+
+      //Render the view
+      if (get_sub_field('remove_top_padding') == 'no') {
+      Timber::render('/views/partials/padding.twig', $context);
+      }
+      Timber::render('/views/partials/section-title.twig', $context);
+      if (get_sub_field('add_bottom_padding') == 'yes') {
+      Timber::render('/views/partials/padding.twig', $context);
+      }
+      $context = $contextOld;
+    }
+
+    //Swap Text Layout Field
+    if (get_row_layout() == 'swap_text' ) {
+        $context['bg'] = get_sub_field('background_color');
+        $context['title'] = get_sub_field('lead_sentence');
+        $list = get_sub_field('list');
+
+        //Break the list by commas, pair it with an array of length, and then find the longest word
+        $listArray = explode(",",$list);
+        function listsort($a,$b){
+          return strlen($b)-strlen($a);
+        }
+        usort($listArray,'listsort');
+
+        $context['longestWord'] = $listArray[0];
+        $sortList= [];
+
+        foreach ($listArray as $li) {
+          $sortList[] = $li;
+        }
+        $context['list'] = implode(",",$sortList);
+
+        //Get the first item in the list for screen readers and SEO
+        $context['first'] =$context['longestWord'];
+
+        //Render the view
+        if (get_sub_field('remove_top_padding') == 'no') {
+        Timber::render('/views/partials/padding.twig', $context);
+        }
+        Timber::render('/views/partials/swap-text.twig', $context);
+        if (get_sub_field('add_bottom_padding') == 'yes') {
+        Timber::render('/views/partials/padding.twig', $context);
+        }
+        $context = $contextOld;
+    }
+
+
+A view would look like this:
+
+
+`{% block swapText %}
+<div class="{{bg}} ">
+  <div class="container--narrow section px-1">
+    <div class='relative'>
+      <h1 class="m-0 md-h2 fit-absolute">
+        {{title}}
+        <span data-swap-text="{{list}}" class="color-blue-1 fade-in-quick italic">
+          {{first}}
+        </span>
+      </h1>
+    </div>
+    <h1 class="m-0 md-h2 invisible">
+      {{title}}<span class="italic">{{longestWord}}</span>
+    </h1>
+  </div>
+</div>
+{% endblock %}`
+
+This allows for compartimentalized code and for pages to be rapidly developed from wireframe to production while ensuring the style follows suit.
+
+We also take advantage of Twig's macro functionality to recycle componenets of a view quickly. Take this example:
+{% import '/views/macros/text-box-over-image.twig' as tboi %}
+`<div class="{{bg}} section">
+  <div class="flex flex-align-center max-width-3 mx-auto pb-3 md-pb-2">
+    {% for icon in icons %}
+    {% if icon.iconText != "" %}
+      {% set color = loop.first ? 'orange' : 'blue' %}
+      <div class="js-carousel__icon transition cursor-pointer px-2 md-px-1 col-3 hover-underline-parent center color-{{color}}-1">
+        <i class="xx-large md-x-large sm-large icon-type-lg {{icon.icon}}"></i>
+        <p class="bold mb-0 uppercase tiny kern hover-underline-child">{{icon.iconText}}</p>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="{{bg}}">
+    {% for icon in icons %}
+    {% if icon.iconText != "" %}
+      <div class="js-carousel__slide {{loop.first ? '' : 'hide'}}">      {{tboi.textBoxOverImage(icon.image,icon.iconText,icon.text,icon.link,icon.linkText, 'right')}}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>`
+
+The macro here, `tboi`, takes a few arguments (image, icon text, text, link, link text, and position. We built an array of icons in php that were passed into the view. The view loops over the array and then calls the macro to handle the code. This allows us to use tboi (text box over image) in many places. That macro looks like this:
+
+`{% macro textBoxOverImage(image,title,text,link,linkText,side) %}
+  <div data-in-view="false" class="container clearfix px-1 sm-px-0 relative textBoxOverImage textBoxOverImage--{{side}}">
+    <div class=" textBoxOverImage__image">
+      <div class="aspect aspect-2x1">
+        <div style="background-image: url('{{TimberImage(image).src}}')" class="bg-cover bg-scrim">
+        </div>
+      </div>
+    </div>
+    <div class="textBoxOverImage__textBoxWrapper">
+      <div class="inline-block bg-white sh-1 md-p-1 p-2 textBoxOverImage__textBox">
+
+          <h2 class="mt-0 color-blue-1">{{title}}</h2>
+
+        <p class="pb-05">{{text|striptags}}</p>
+        <a href="{{link}}" title="Empowering Community Health Workers Like Janat" class="btn btn--orange"> {{linkText}}</a>
+      </div>
+    </div>
+  </div>
+{% endmacro %}`
+
+For our purposes, we define the fields for each layout as a new flexible field option. The flexible fields are avaibale globally so that site content is always easy to build. 
