@@ -227,3 +227,58 @@ The macro here, `tboi`, takes a few arguments (image, icon text, text, link, lin
 {% endmacro %}`
 
 For our purposes, we define the fields for each layout as a new flexible field option. The flexible fields are avaibale globally so that site content is always easy to build. 
+
+# AWS Documentation
+We operate two servers: mcprod and mcdev for production and development, respectively. They are largely the same though they are managed slightly differently to reflect that dev servers are a little more open and production needs to be locked-down.
+
+## Connecting to a Server
+In your local `~/.ssh` directory create a file called `config`
+Config should look like this:
+`Host mcdev
+    User ubuntu
+    HostName 35.163.72.78
+    IdentityFile ~/Keys/rs.pem
+    ForwardAgent yes
+
+Host mcprod
+    User ubuntu
+    HostName 52.40.35.22
+    IdentityFile ~/Keys/rs.pem
+    ForwardAgent yes
+`
+In your local machine you should have the file ~/Keys/rs.pem file (ask a developer for it). The file permissions may need to be set to 400.
+
+Connecting to the server is as simple as ssh mcdev or ssh mcprod
+
+## Downloading WordPress
+WordPress is managed by WP-CLI. To install WordPress on mcdev, you:
+1. cd /var/www/html
+2. Either mkdir new-project or cd-exsisting-project
+3. Ensure you are in the right project directory if you created a new directory.
+4. wp core download
+
+For mcprod you'd make the directory in /var/www/production or /var/www/staging
+
+## Creating the WP User
+To make a new WP site, you need to create the new SQL user. The passwords keys for dev and prod are in the masterkey file (ask a developer for a copy)
+
+1. mysql -u root -p
+2. Enter your password
+3. CREATE USER 'username'@localhost IDENTIFIED BY 'apasswordyoumakeup';
+4. CREATE DATABASE projectname;
+5. GRANT ALL PRIVLIGES on projectname.* TO 'username'@localhost;
+
+## Configuring WordPress
+In the scope of the directroy you downloaded WordPress in:
+1. wp core config --dbname=projectname --dbuser=username --dbpass=apasswordyoumakeup --dbhost=localhost
+2. Push your database up using syncdb to the right server
+
+## Vhosts
+On dev, all of the sites vhost files are in /etc/apache2/sites-enabled/000.default.conf. Just add a new entry copying the pattern for an existing entry for each new site.
+
+On prod, all of the sites are controlled by modensite. You'll create a new vhost file in /etc/apache2/sites-available and you sudo a2ensite to turn it on and sudo service apache2 restart to reboot the server.
+
+
+
+
+
