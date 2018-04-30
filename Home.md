@@ -280,5 +280,15 @@ On prod, all of the sites are controlled by modensite. You'll create a new vhost
 
 
 
+# Managing Git
+To manage our codebase, we use a modified version of the classic gitflow workflow. Github is the single source of truth for the status of any repository. The master branch should always reflect the currently deployed production code while dev should reflect the currently deployed development code.
 
+## Pushing Commits
+Each commit should be along a non-required branch named after the Jira ticket. Once the code passes AC locally, a pull request should be sent against the correct base branch. The repository manager should check the work locally to confirm AC is met. If so, the code should be merged in to the base branch and other developers should work on merging the new base branch into the current work. Merge conflicts should be resolved locally before any new commit comes up as much as possible.
 
+## Deploying Code
+Each server has a /Repos directory. Inside of each is a subfolder for our projects. These repos use a post-recieve hook (located in /hooks) to montior commits and deploy code. You'll need to add the server as a git repository on your project (git remote add dev username@server-ip/Repos/project, for example).
+
+Then you'll just need to git push dev once you're ready to commit. 
+
+After creating the hook, you'll need to push your code to the new repo and do a checkout on the correct branch to get the repo to have the right HEAD location.
